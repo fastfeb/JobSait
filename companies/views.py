@@ -1,8 +1,9 @@
-from django.shortcuts import render, get_object_or_404
-from .models import FavoriteVacancy, Vacancy, HiddenVacancy
+from django.shortcuts import render, get_object_or_404, redirect
+from .models import FavoriteVacancy, Vacancy, HiddenVacancy, Company, HiddenCompany
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
+from django.contrib import messages
 
 @login_required
 def toggle_favorite(request, vacancy_id):
@@ -30,5 +31,18 @@ def toggle_hidden_vacancy(request, vacancy_id):
     
     except Vacancy.DoesNotExist:
         return JsonResponse({'status': 'not found'}, status=404)
+
+
+@login_required
+def hide_company(pk, request):
+    company = get_object_or_404(Company, pk=pk)
+    obj, created = HiddenCompany.objects.get_or_create(user=request.user, pk=pk)
+    if created:
+        messages.success('Компания скрыта и больше не будет отображаться.')
+    else:
+        messages.success('Компания уже скрыта')
+    redirect('homepage_user:homepage')
+
+
 
 

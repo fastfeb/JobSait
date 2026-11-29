@@ -24,6 +24,12 @@ class Company(models.Model):
     def __str__(self):
         return self.name
 
+class VacancyQuerySet(models.QuerySet):
+    def visible_for_user(self, user):
+        if user.is_authenticated:
+            return self.exclude(hidden_by_users__user=user).exclude(company__hidden_companies__user=user)
+        return self
+
 class Vacancy(models.Model):
     company = models.ForeignKey(Company, on_delete=models.CASCADE)
     title = models.CharField(max_length=255)
@@ -32,6 +38,7 @@ class Vacancy(models.Model):
     salary_to = models.DecimalField(max_digits=100, decimal_places=2, blank=True, null=True)
     experience = models.CharField(max_length=20, blank=True, null=True)
     profession = models.ForeignKey(Profession, on_delete=models.CASCADE, related_name="vacancies", default='')
+    objects = VacancyQuerySet.as_manager()
     city = models.CharField(max_length=50, unique=True,
     choices=[
         ('moscow', 'Москва'),
@@ -113,6 +120,10 @@ class FeedbackCompany(models.Model):
     rating = models.PositiveSmallIntegerField(choices=[(i, str(i)) for i in range(1,6)])
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    vacancy = models.ForeignKey("companies.Vacancy", on_delete=models.CASCADE, related_name="feedbacks", verbose_name="Вакансия", default=1)
+
+    def __str__(self):
+        return f'Отзыв на {self.rating}/5 о {self.company} '
 
 
 
@@ -147,4 +158,37 @@ class HiddenVacancy(models.Model):
 
     def __str__(self):
         return f'{self.user} скрыл {self.vacancy}'
+
+class HiddenCompany(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='hidden_companies')
+    company = models.ForeignKey('companies.Company', on_delete=models.CASCADE, related_name='hidden_by_users')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'company'], name='unique_user_hidden_company')
+        ]
+        verbose_name = 'Скрытая компания'
+        verbose_name_plural = 'Скрытые компании'
+
+    def __str__(self):
+        return f'{self.user} скрыл компанию {self.company.name}'
+
+
+class Complaint(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='complaints', verbose_name='Отправитель жалобы')
+    vacancy = models.ForeignKey(Vacancy, on_delete=models.CASCADE, related_name='complaints', verbose_name='Вакансия')
+    reason = models.TextField(verbose_name='На что жалуетесь', help_text='Укажите причину жалобы, что нарушено и опишите суть самой жалобы')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Жалоба'
+        verbose_name_plural = 'Жалобы'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'Жалоба от {self.user} на вакансию {self.vacancy}'
+
+
+
 

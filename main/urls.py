@@ -6,7 +6,8 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('admin/', admin.site.urls), 
     path('', include('homepage_user.urls')),
-    path('vacancy/', include('companies.urls'))
+    path('vacancy/', include('companies.urls')),
+    path('detail/', include('detail_vacancy.urls')),
 ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

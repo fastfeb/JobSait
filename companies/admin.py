@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Company, Vacancy, FeedbackCompany, FavoriteVacancy
+from .models import Company, Vacancy, FeedbackCompany, FavoriteVacancy, HiddenVacancy, Complaint
 from communications.models import Response
 
 
@@ -39,6 +39,22 @@ class FavoriteVacancyAdmin(admin.ModelAdmin):
     list_display = ('id', 'user', 'vacancy', 'created_at')
     search_fields = ('user__username', 'vacancy__title')
     list_filter = ('created_at',)
+
+
+@admin.register(HiddenVacancy)
+class HiddenVacancyAdmin(admin.ModelAdmin):
+    list_display = ('id', 'user', 'created_at', 'vacancy')
+    list_filter = ('created_at',)
+    search_fields = ('vacancy__name', 'vacancy__username')
+    ordering = ['-created_at']
+
+
+@admin.register(Complaint)
+class ComplaintAdmin(admin.ModelAdmin):
+    list_display = ('user', 'vacancy', 'created_at')
+    list_filter = ('created_at', 'user')
+    search_fields = ('reason',)
+
 
 
 

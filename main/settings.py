@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     'communications',
     'core',
     'homepage_user',
+    'detail_vacancy',
 ]
 
 MIDDLEWARE = [
